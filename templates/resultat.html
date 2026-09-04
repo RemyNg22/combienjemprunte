@@ -14,7 +14,7 @@
         <h1 class="text-3xl md:text-4xl font-black text-gray-900 mb-2 uppercase tracking-tight">
             Vos résultats de simulation
         </h1>
-        <p class="text-gray-500 text-sm">Estimation indicative — Conditions bancaires d'avril 2026 — Taux d'endettement max. 35 %</p>
+        <p class="text-gray-500 text-sm">Estimation indicative — Conditions bancaires d'avril 2026 — Taux d'endettement max. {{ (taux_endettement * 100) | int }} %</p>
     </div>
 
     <!-- Grille des cartes résultats -->
@@ -117,27 +117,47 @@
                 <!-- Mensualités -->
                 <div class="mb-5 bg-gray-50 rounded-xl p-4">
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Mensualités</p>
+                    {% if is_ptz %}
+                    <div class="space-y-3 text-sm">
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-gray-400 mb-1">
+                                Phase 1 — Différé PTZ ({{ res.duree_differe_p1 }} ans)
+                            </p>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Mensualité crédit classique</span>
+                                <span class="font-bold">{{ "{:,.0f}".format(res.mensualite_classique_p1) }} €/mois</span>
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-200 pt-3">
+                            <p class="text-[10px] uppercase font-bold text-gray-400 mb-1">
+                                Phase 2 — Remboursement PTZ ({{ res.duree_remboursement_p2 }} ans)
+                            </p>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Mensualité crédit classique</span>
+                                <span class="font-bold">{{ "{:,.0f}".format(res.mensualite_classique_p2) }} €/mois</span>
+                            </div>
+                            <div class="flex justify-between text-brand-red">
+                                <span>+ Mensualité PTZ</span>
+                                <span class="font-bold">{{ "{:,.0f}".format(res.mensualite_ptz) }} €/mois</span>
+                            </div>
+                            <div class="flex justify-between border-t border-gray-200 pt-2 font-bold mt-1">
+                                <span class="text-gray-700">= Total mensualité (phase 2)</span>
+                                <span>{{ "{:,.0f}".format(res.mensualite_classique_p2 + res.mensualite_ptz) }} €/mois</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
                     <div class="space-y-2 text-sm">
                         <div class="flex justify-between">
                             <span class="text-gray-600">Mensualité crédit classique</span>
                             <span class="font-bold">{{ "{:,.0f}".format(res.mensualite_classique) }} €/mois</span>
                         </div>
-                        {% if res.mensualite_ptz and res.mensualite_ptz > 0 %}
-                        <div class="flex justify-between text-brand-red">
-                            <span>+ Mensualité PTZ <span class="text-xs text-gray-400">(phase remb.)</span></span>
-                            <span class="font-bold">{{ "{:,.0f}".format(res.mensualite_ptz) }} €/mois</span>
-                        </div>
-                        <div class="flex justify-between border-t border-gray-200 pt-2 font-bold">
-                            <span class="text-gray-700">= Total mensualité max.</span>
-                            <span>{{ "{:,.0f}".format(res.mensualite_max) }} €/mois</span>
-                        </div>
-                        {% else %}
                         <div class="flex justify-between border-t border-gray-200 pt-2 font-bold">
                             <span class="text-gray-700">Mensualité totale</span>
                             <span>{{ "{:,.0f}".format(res.mensualite_max) }} €/mois</span>
                         </div>
-                        {% endif %}
                     </div>
+                    {% endif %}
                 </div>
 
                 <!-- Coût total et économies -->
@@ -154,10 +174,10 @@
                         <div class="flex justify-between items-center p-2 bg-green-50 rounded-lg border border-green-100">
                             <span class="text-green-700 font-semibold text-xs">✓ Économie grâce au PTZ</span>
                             <span class="font-black text-green-700">
-                                ≈ {{ "{:,.0f}".format((res.ptz * 0.25)| round).replace(',', '\u00a0') }} €
+                                ≈ {{ "{:,.0f}".format(res.economie_ptz).replace(',', '\u00a0') }} €
                             </span>
                         </div>
-                        <p class="text-[10px] text-gray-400 italic">Estimation des intérêts économisés vs un crédit classique équivalent au taux en vigueur.</p>
+                        <p class="text-[10px] text-gray-400 italic">Estimation des intérêts économisés vs un crédit classique équivalent au taux en vigueur, sur la durée de remboursement du PTZ.</p>
                         {% endif %}
                     </div>
                 </div>

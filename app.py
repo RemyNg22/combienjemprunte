@@ -1,6 +1,5 @@
 from flask import Flask, render_template, request, redirect, session, url_for
 from flask_session import Session
-import redis
 import uuid
 import os
 from models.client import Client
@@ -9,6 +8,7 @@ from models.charge import Charge
 from models.dossier import Dossier
 from data.zonage import get_zone_from_commune
 from services.cout_total import (calcul_projet_sans_ptz, calcul_projet_avec_ptz)
+from services.regles import TAUX_ENDETTEMENT
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -18,13 +18,19 @@ load_dotenv()
 app = Flask(__name__)
 
 app.secret_key = os.getenv("SECRET_KEY")
+SESSION_TYPE = os.getenv("SESSION_TYPE", "filesystem")
 
 app.config.update(
-    SESSION_TYPE="redis",
+    SESSION_TYPE=SESSION_TYPE,
     SESSION_PERMANENT=True,
     SESSION_USE_SIGNER=True,
-    SESSION_REDIS=redis.from_url(os.getenv("REDIS_URL"))
 )
+
+if SESSION_TYPE == "redis":
+    import redis
+    app.config["SESSION_REDIS"] = redis.from_url(os.getenv("REDIS_URL"))
+else:
+    app.config["SESSION_FILE_DIR"] = os.getenv("SESSION_FILE_DIR", "./.flask_session")
 
 Session(app)
 
@@ -264,7 +270,6 @@ def resultat():
         for type_bien in ["appartement", "maison"]:
             r = calcul_projet_avec_ptz(
                 dossier=dossier,
-                duree_annees=duree,
                 zone=d["zone"],
                 type_bien=type_bien,
                 type_marche="neuf",
@@ -272,7 +277,7 @@ def resultat():
             if r:
                 resultats.append(r)
  
-    return render_template("resultat.html", resultats=resultats)
+    return render_template("resultat.html", resultats=resultats, taux_endettement=TAUX_ENDETTEMENT)
  
  
 # À propos
@@ -283,4 +288,5 @@ def a_propos():
  
  
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    debug_mode = os.getenv("FLASK_DEBUG", "1") == "1"
+    app.run(debug=debug_mode, port=int(os.getenv("PORT", 5000)))
