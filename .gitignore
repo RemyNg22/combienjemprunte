@@ -5,3 +5,8 @@ venv/
 # Python cache
 __pycache__/
 *pyc
+# Flask sessions
+.flask_session/
+
+# Tailwind executable
+/tools/tailwindcss
